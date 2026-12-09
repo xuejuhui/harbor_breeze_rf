@@ -74,6 +74,45 @@ async def test_light_control(
     assert call.command.command == HarborBreezeA25Button.LIGHT
 
 
+async def test_repeated_calls_do_not_toggle(
+    hass: HomeAssistant,
+    mock_rf_entity: MockRadioFrequencyEntity,
+    init_harbor_breeze: MockConfigEntry,
+) -> None:
+    """Test repeated turn_on and turn_off calls only send once each."""
+    registry = er.async_get(hass)
+    entity_entries = er.async_entries_for_config_entry(
+        registry, init_harbor_breeze.entry_id
+    )
+    entity_id = next(e for e in entity_entries if e.domain == "light").entity_id
+
+    for _ in range(2):
+        await hass.services.async_call(
+            LIGHT_DOMAIN,
+            SERVICE_TURN_ON,
+            {ATTR_ENTITY_ID: entity_id},
+            blocking=True,
+        )
+
+    state = hass.states.get(entity_id)
+    assert state is not None
+    assert state.state == STATE_ON
+    assert len(mock_rf_entity.send_command_calls) == 1
+
+    for _ in range(2):
+        await hass.services.async_call(
+            LIGHT_DOMAIN,
+            SERVICE_TURN_OFF,
+            {ATTR_ENTITY_ID: entity_id},
+            blocking=True,
+        )
+
+    state = hass.states.get(entity_id)
+    assert state is not None
+    assert state.state == STATE_OFF
+    assert len(mock_rf_entity.send_command_calls) == 2
+
+
 async def test_restore_state(
     hass: HomeAssistant,
     mock_rf_entity: MockRadioFrequencyEntity,

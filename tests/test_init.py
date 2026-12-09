@@ -3,9 +3,11 @@
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_OFF, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
 
 from .common import MockRadioFrequencyEntity
+from .conftest import TRANSMITTER_ENTITY_ID
 
 FAN_ENTITY_ID = "fan.harbor_breeze_fan_123"
 
@@ -48,3 +50,21 @@ async def test_entities_follow_transmitter_availability(
     state = hass.states.get(FAN_ENTITY_ID)
     assert state is not None
     assert state.state == STATE_OFF
+
+
+async def test_missing_transmitter_marks_entities_unavailable(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    init_harbor_breeze: MockConfigEntry,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Test a deleted transmitter leaves the entry loaded but unavailable."""
+    entity_registry.async_remove(TRANSMITTER_ENTITY_ID)
+
+    assert await hass.config_entries.async_reload(init_harbor_breeze.entry_id)
+    await hass.async_block_till_done()
+
+    assert init_harbor_breeze.state is ConfigEntryState.LOADED
+    state = hass.states.get(FAN_ENTITY_ID)
+    assert state is not None
+    assert state.state == STATE_UNAVAILABLE

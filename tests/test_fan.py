@@ -149,6 +149,64 @@ async def test_set_percentage(
     )
 
 
+async def test_turn_off_when_already_off_does_not_send(
+    hass: HomeAssistant,
+    mock_rf_entity: MockRadioFrequencyEntity,
+    init_harbor_breeze: MockConfigEntry,
+) -> None:
+    """Test turning off an already-off fan does not toggle it back on."""
+    await hass.services.async_call(
+        FAN_DOMAIN,
+        SERVICE_TURN_OFF,
+        {ATTR_ENTITY_ID: ENTITY_ID},
+        blocking=True,
+    )
+
+    state = hass.states.get(ENTITY_ID)
+    assert state is not None
+    assert state.state == STATE_OFF
+    assert mock_rf_entity.send_command_calls == []
+
+
+async def test_set_percentage_zero_when_already_off_does_not_send(
+    hass: HomeAssistant,
+    mock_rf_entity: MockRadioFrequencyEntity,
+    init_harbor_breeze: MockConfigEntry,
+) -> None:
+    """Test setting 0% on an already-off fan does not send POWER."""
+    await hass.services.async_call(
+        FAN_DOMAIN,
+        SERVICE_SET_PERCENTAGE,
+        {ATTR_ENTITY_ID: ENTITY_ID, ATTR_PERCENTAGE: 0},
+        blocking=True,
+    )
+
+    state = hass.states.get(ENTITY_ID)
+    assert state is not None
+    assert state.state == STATE_OFF
+    assert mock_rf_entity.send_command_calls == []
+
+
+async def test_set_preset_mode_twice_sends_once(
+    hass: HomeAssistant,
+    mock_rf_entity: MockRadioFrequencyEntity,
+    init_harbor_breeze: MockConfigEntry,
+) -> None:
+    """Test selecting the active preset again does not toggle it off."""
+    for _ in range(2):
+        await hass.services.async_call(
+            FAN_DOMAIN,
+            SERVICE_SET_PRESET_MODE,
+            {ATTR_ENTITY_ID: ENTITY_ID, ATTR_PRESET_MODE: "breeze"},
+            blocking=True,
+        )
+
+    state = hass.states.get(ENTITY_ID)
+    assert state is not None
+    assert state.attributes[ATTR_PRESET_MODE] == "breeze"
+    assert len(mock_rf_entity.send_command_calls) == 1
+
+
 async def test_set_direction(
     hass: HomeAssistant,
     mock_rf_entity: MockRadioFrequencyEntity,

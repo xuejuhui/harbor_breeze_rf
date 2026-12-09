@@ -1,5 +1,7 @@
 """Common entity for the Harbor Breeze RF integration."""
 
+import logging
+
 from homeassistant.components.radio_frequency import (
     RadioFrequencyCommand,
     RadioFrequencyTransmitterConsumerEntity,
@@ -10,6 +12,8 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 
 from .const import CONF_TRANSMITTER, DOMAIN
+
+_LOGGER = logging.getLogger(__name__)
 
 
 class HarborBreezeEntity(RadioFrequencyTransmitterConsumerEntity):
@@ -31,9 +35,19 @@ class HarborBreezeEntity(RadioFrequencyTransmitterConsumerEntity):
 
     async def async_added_to_hass(self) -> None:
         """Resolve the transmitter entity and track its availability."""
-        self._rf_transmitter_entity_id = er.async_validate_entity_id(
+        entity_id = er.async_resolve_entity_id(
             er.async_get(self.hass), self._transmitter
         )
+        if entity_id is None:
+            _LOGGER.warning(
+                "Transmitter %s used by %s is no longer in the entity registry",
+                self._transmitter,
+                self.entity_id,
+            )
+            self._attr_available = False
+            return
+
+        self._rf_transmitter_entity_id = entity_id
         await super().async_added_to_hass()
 
     async def _async_send(self, command: RadioFrequencyCommand) -> None:

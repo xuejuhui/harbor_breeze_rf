@@ -6,6 +6,9 @@
             "no_transmitters": "No radio frequency transmitters are available. Please set up a device first.",
             "reconfigure_successful": "Reconfiguration was successful"
         },
+        "error": {
+            "transmitter_not_found": "The selected transmitter is no longer available. Select another one."
+        },
         "step": {
             "reconfigure": {
                 "data": {

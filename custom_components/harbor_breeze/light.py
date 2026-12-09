@@ -48,12 +48,17 @@ class HarborBreezeLight(HarborBreezeEntity, LightEntity, RestoreEntity):
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn the light on by sending the toggle command."""
+        # The remote only has a toggle, so repeated calls must not flip it back.
+        if self._attr_is_on:
+            return
         await self._async_send_light()
         self._attr_is_on = True
         self.async_write_ha_state()
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn the light off by sending the toggle command."""
+        if not self._attr_is_on:
+            return
         await self._async_send_light()
         self._attr_is_on = False
         self.async_write_ha_state()

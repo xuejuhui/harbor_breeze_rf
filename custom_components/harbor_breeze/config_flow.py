@@ -59,7 +59,7 @@ class HarborBreezeConfigFlow(ConfigFlow, domain=DOMAIN):
             raise AbortFlow(
                 "no_compatible_transmitters",
                 description_placeholders={
-                    "frequency": f"{FREQUENCY / 1_000_000} MHz",
+                    "frequency": f"{FREQUENCY // 1_000_000} MHz",
                     "modulation": MODULATION.name,
                 },
             )
@@ -75,7 +75,12 @@ class HarborBreezeConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             registry = er.async_get(self.hass)
             entity_entry = registry.async_get(user_input[CONF_TRANSMITTER])
-            assert entity_entry is not None
+            if entity_entry is None:
+                return self.async_show_form(
+                    step_id="user",
+                    data_schema=_build_schema(transmitters),
+                    errors={"base": "transmitter_not_found"},
+                )
             address = int(user_input[CONF_ADDRESS])
 
             unique_id = f"{entity_entry.id}_{address}"
@@ -106,7 +111,12 @@ class HarborBreezeConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             registry = er.async_get(self.hass)
             entity_entry = registry.async_get(user_input[CONF_TRANSMITTER])
-            assert entity_entry is not None
+            if entity_entry is None:
+                return self.async_show_form(
+                    step_id="reconfigure",
+                    data_schema=_build_schema(transmitters),
+                    errors={"base": "transmitter_not_found"},
+                )
             address = int(user_input[CONF_ADDRESS])
 
             unique_id = f"{entity_entry.id}_{address}"
