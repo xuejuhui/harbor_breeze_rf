@@ -11,8 +11,12 @@ from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.harbor_breeze.const import (
+    CONF_MODEL,
     CONF_TRANSMITTER,
+    DEFAULT_MODEL,
     DOMAIN,
+    MODEL_ALTERNATE,
+    MODEL_STANDARD,
 )
 
 from .common import MockRadioFrequencyEntity
@@ -31,6 +35,7 @@ async def test_user_flow_success(
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "user"
     assert CONF_ADDRESS in result["data_schema"].schema
+    assert CONF_MODEL in result["data_schema"].schema
 
     entity_entry = entity_registry.async_get(TRANSMITTER_ENTITY_ID)
     assert entity_entry is not None
@@ -40,6 +45,7 @@ async def test_user_flow_success(
         user_input={
             CONF_TRANSMITTER: TRANSMITTER_ENTITY_ID,
             CONF_ADDRESS: 123,
+            CONF_MODEL: MODEL_STANDARD,
         },
     )
 
@@ -48,8 +54,50 @@ async def test_user_flow_success(
     assert result["data"] == {
         CONF_TRANSMITTER: entity_entry.id,
         CONF_ADDRESS: 123,
+        CONF_MODEL: MODEL_STANDARD,
     }
     assert result["result"].unique_id == f"{entity_entry.id}_123"
+
+
+async def test_user_flow_model_defaults_to_standard(
+    hass: HomeAssistant,
+    mock_rf_entity: MockRadioFrequencyEntity,
+) -> None:
+    """Test the model defaults when it is omitted from the user input."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={
+            CONF_TRANSMITTER: TRANSMITTER_ENTITY_ID,
+            CONF_ADDRESS: 123,
+        },
+    )
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_MODEL] == DEFAULT_MODEL
+
+
+async def test_user_flow_alternate_model(
+    hass: HomeAssistant,
+    mock_rf_entity: MockRadioFrequencyEntity,
+) -> None:
+    """Test creating an entry with the alternate code set."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={
+            CONF_TRANSMITTER: TRANSMITTER_ENTITY_ID,
+            CONF_ADDRESS: 123,
+            CONF_MODEL: MODEL_ALTERNATE,
+        },
+    )
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_MODEL] == MODEL_ALTERNATE
 
 
 async def test_unique_id_already_configured(
@@ -165,10 +213,35 @@ async def test_reconfigure_flow_success(
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "reconfigure"
 
-    # Reconfigure the address from 123 to 456
+    # Reconfigure the address from 123 to 456 and switch to the alternate model
     entity_entry = entity_registry.async_get(TRANSMITTER_ENTITY_ID)
     assert entity_entry is not None
 
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={
+            CONF_TRANSMITTER: TRANSMITTER_ENTITY_ID,
+            CONF_ADDRESS: 456,
+            CONF_MODEL: MODEL_ALTERNATE,
+        },
+    )
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+    assert mock_config_entry.data[CONF_ADDRESS] == 456
+    assert mock_config_entry.data[CONF_MODEL] == MODEL_ALTERNATE
+    assert mock_config_entry.unique_id == f"{entity_entry.id}_456"
+
+
+async def test_reconfigure_defaults_model_for_existing_entries(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_rf_entity: MockRadioFrequencyEntity,
+) -> None:
+    """Test a reconfiguration adds the default model to an entry that has none."""
+    mock_config_entry.add_to_hass(hass)
+
+    result = await mock_config_entry.start_reconfigure_flow(hass)
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         user_input={
@@ -179,8 +252,7 @@ async def test_reconfigure_flow_success(
 
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reconfigure_successful"
-    assert mock_config_entry.data[CONF_ADDRESS] == 456
-    assert mock_config_entry.unique_id == f"{entity_entry.id}_456"
+    assert mock_config_entry.data[CONF_MODEL] == DEFAULT_MODEL
 
 
 async def test_reconfigure_flow_already_configured(

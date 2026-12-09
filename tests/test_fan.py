@@ -11,11 +11,18 @@ from homeassistant.components.fan import (
     SERVICE_SET_PRESET_MODE,
     SERVICE_TURN_OFF,
     SERVICE_TURN_ON,
+    FanEntityFeature,
 )
 from homeassistant.components.fan import (
     DOMAIN as FAN_DOMAIN,
 )
-from homeassistant.const import ATTR_ASSUMED_STATE, ATTR_ENTITY_ID, STATE_OFF, STATE_ON
+from homeassistant.const import (
+    ATTR_ASSUMED_STATE,
+    ATTR_ENTITY_ID,
+    ATTR_SUPPORTED_FEATURES,
+    STATE_OFF,
+    STATE_ON,
+)
 from homeassistant.core import Context, HomeAssistant, State
 from pytest_homeassistant.common import (
     MockConfigEntry,
@@ -295,3 +302,46 @@ async def test_restore_state(
     assert state.attributes[ATTR_DIRECTION] == DIRECTION_REVERSE
     assert state.attributes[ATTR_PRESET_MODE] == "breeze"
     assert len(mock_rf_entity.send_command_calls) == 0
+
+
+async def test_alternate_model_hides_breeze_and_direction(
+    hass: HomeAssistant,
+    init_alternate_harbor_breeze: MockConfigEntry,
+) -> None:
+    """Test the alternate code set only exposes on/off and speed."""
+    state = hass.states.get(ENTITY_ID)
+    assert state is not None
+    features = state.attributes[ATTR_SUPPORTED_FEATURES]
+    assert features & FanEntityFeature.SET_SPEED
+    assert features & FanEntityFeature.TURN_ON
+    assert features & FanEntityFeature.TURN_OFF
+    assert not features & FanEntityFeature.PRESET_MODE
+    assert not features & FanEntityFeature.DIRECTION
+    assert state.attributes[ATTR_PRESET_MODE] is None
+
+
+async def test_alternate_model_commands(
+    hass: HomeAssistant,
+    mock_rf_entity: MockRadioFrequencyEntity,
+    init_alternate_harbor_breeze: MockConfigEntry,
+) -> None:
+    """Test the alternate code set uses its own power and speed values."""
+    await hass.services.async_call(
+        FAN_DOMAIN,
+        SERVICE_TURN_ON,
+        {ATTR_ENTITY_ID: ENTITY_ID},
+        blocking=True,
+    )
+    assert mock_rf_entity.send_command_calls[-1].command.command == 0b001100
+
+    await hass.services.async_call(
+        FAN_DOMAIN,
+        SERVICE_TURN_OFF,
+        {ATTR_ENTITY_ID: ENTITY_ID},
+        blocking=True,
+    )
+    assert mock_rf_entity.send_command_calls[-1].command.command == 0b111100
+
+    state = hass.states.get(ENTITY_ID)
+    assert state is not None
+    assert state.state == STATE_OFF

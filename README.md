@@ -43,13 +43,51 @@ the canopy or the battery compartment of the remote. Use the address of the
 remote you already paired with the fan: the remote and receiver share it.
 Several fans can use the same transmitter as long as their addresses differ.
 
-To change the transmitter or address later, use **Reconfigure** on the
-integration entry.
+Finally, pick the code set:
+
+- **Standard (breeze, forward/reverse)** is the default A25 code set.
+- **Alternate (no breeze or forward)** is for fans that ignore the standard
+  power and speed codes but do respond to the light. It has no `breeze` preset
+  and no forward direction, so those controls are not offered.
+
+If power and speed commands do nothing, switch to **Alternate** with
+**Reconfigure** on the integration entry. Changing the transmitter, address or
+model later also uses **Reconfigure**.
+
+## Syncing the assumed state
+
+Because the remote only sends toggles and the fan cannot report back, the
+entities can drift out of sync with the physical fan, for example when someone
+uses the wall switch. The `harbor_breeze.sync` action records the real state
+without sending anything:
+
+```yaml
+action: harbor_breeze.sync
+target:
+  entity_id: light.office_harbor_breeze_fan_0_light
+data:
+  state: "off"
+```
+
+For a fan, the speed, direction and preset mode can be synced too:
+
+```yaml
+action: harbor_breeze.sync
+target:
+  entity_id: fan.office_harbor_breeze_fan_0
+data:
+  state: "on"
+  percentage: 33
+  direction: reverse
+```
+
+Only the fields that apply to the targeted entity are allowed: lights accept
+`state`, fans accept `state` plus the optional fan fields.
 
 ## Notes
 
-- Only the A25 remote protocol is supported (the 6-speed fan with a breeze
-  mode and a light toggle).
+- Only the A25 remote protocol is supported (the 6-speed fan with a light
+  toggle; some variants also have a breeze mode and forward direction).
 - Commands can miss when another 315 MHz device transmits at the same moment.
   Repeating the action is safe.
 

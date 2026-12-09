@@ -6,13 +6,11 @@ from homeassistant.components.light import ColorMode, LightEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_ON
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
-from rf_protocols.codes.harbor_breeze.a25 import (
-    HarborBreezeA25Button,
-    HarborBreezeA25Command,
-)
 
+from .const import DOMAIN
 from .entity import HarborBreezeEntity
 
 PARALLEL_UPDATES = 1
@@ -51,7 +49,7 @@ class HarborBreezeLight(HarborBreezeEntity, LightEntity, RestoreEntity):
         # The remote only has a toggle, so repeated calls must not flip it back.
         if self._attr_is_on:
             return
-        await self._async_send_light()
+        await self._async_transmit(self._commands.light)
         self._attr_is_on = True
         self.async_write_ha_state()
 
@@ -59,15 +57,24 @@ class HarborBreezeLight(HarborBreezeEntity, LightEntity, RestoreEntity):
         """Turn the light off by sending the toggle command."""
         if not self._attr_is_on:
             return
-        await self._async_send_light()
+        await self._async_transmit(self._commands.light)
         self._attr_is_on = False
         self.async_write_ha_state()
 
-    async def _async_send_light(self) -> None:
-        """Send the light toggle command."""
-        await self._async_send(
-            HarborBreezeA25Command(
-                address=self._address,
-                command=HarborBreezeA25Button.LIGHT,
+    async def async_sync_state(
+        self,
+        *,
+        state: str,
+        percentage: int | None = None,
+        direction: str | None = None,
+        preset_mode: str | None = None,
+    ) -> None:
+        """Set the assumed state without sending an RF command."""
+        if percentage is not None or direction is not None or preset_mode is not None:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="light_only_supports_state",
+                translation_placeholders={"entity_id": self.entity_id},
             )
-        )
+        self._attr_is_on = state == STATE_ON
+        self.async_write_ha_state()

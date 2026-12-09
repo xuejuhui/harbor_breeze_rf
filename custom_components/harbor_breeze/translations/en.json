@@ -13,20 +13,24 @@
             "reconfigure": {
                 "data": {
                     "address": "Address",
+                    "model": "Model",
                     "transmitter": "Radio frequency transmitter"
                 },
                 "data_description": {
                     "address": "The 13-bit receiver address of the fan (0-8191).",
+                    "model": "Code set the fan responds to. Use Alternate if power and speed commands do nothing.",
                     "transmitter": "The radio frequency transmitter to use for sending commands."
                 }
             },
             "user": {
                 "data": {
                     "address": "Address",
+                    "model": "Model",
                     "transmitter": "Radio frequency transmitter"
                 },
                 "data_description": {
                     "address": "The 13-bit receiver address of the fan (0-8191).",
+                    "model": "Code set the fan responds to. Use Alternate if power and speed commands do nothing.",
                     "transmitter": "The radio frequency transmitter to use for sending commands."
                 }
             }
@@ -37,6 +41,55 @@
             "light": {
                 "name": "Light"
             }
+        }
+    },
+    "exceptions": {
+        "direction_not_supported": {
+            "message": "{entity_id} does not support changing direction."
+        },
+        "invalid_preset_mode": {
+            "message": "Preset mode {preset_mode} is not available on this fan."
+        },
+        "light_only_supports_state": {
+            "message": "{entity_id} is a light, which only supports the state field."
+        },
+        "no_targets": {
+            "message": "Target at least one Harbor Breeze fan or light."
+        },
+        "not_harbor_breeze_entity": {
+            "message": "{entity_id} is not provided by the Harbor Breeze integration."
+        }
+    },
+    "selector": {
+        "model": {
+            "options": {
+                "alternate": "Alternate (no breeze or forward)",
+                "standard": "Standard (breeze, forward/reverse)"
+            }
+        }
+    },
+    "services": {
+        "sync": {
+            "description": "Set the assumed state of a fan or light without sending an RF command.",
+            "fields": {
+                "direction": {
+                    "description": "The direction the fan is physically spinning in.",
+                    "name": "Direction"
+                },
+                "percentage": {
+                    "description": "The speed the fan is physically running at.",
+                    "name": "Speed percentage"
+                },
+                "preset_mode": {
+                    "description": "The preset mode the fan is physically in.",
+                    "name": "Preset mode"
+                },
+                "state": {
+                    "description": "The state the fan or light is physically in.",
+                    "name": "State"
+                }
+            },
+            "name": "Sync assumed state"
         }
     }
 }

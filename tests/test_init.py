@@ -6,6 +6,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
 
+from custom_components.harbor_breeze.const import DOMAIN
+
 from .common import MockRadioFrequencyEntity
 from .conftest import TRANSMITTER_ENTITY_ID
 
@@ -23,6 +25,19 @@ async def test_setup_and_unload_entry(
     await hass.async_block_till_done()
 
     assert init_harbor_breeze.state is ConfigEntryState.NOT_LOADED
+
+
+async def test_sync_service_removed_on_unload(
+    hass: HomeAssistant,
+    init_harbor_breeze: MockConfigEntry,
+) -> None:
+    """Test the sync service is removed when the last entry unloads."""
+    assert hass.services.has_service(DOMAIN, "sync")
+
+    assert await hass.config_entries.async_unload(init_harbor_breeze.entry_id)
+    await hass.async_block_till_done()
+
+    assert not hass.services.has_service(DOMAIN, "sync")
 
 
 async def test_entities_follow_transmitter_availability(

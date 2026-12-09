@@ -14,16 +14,19 @@ from homeassistant.helpers import selector
 from .const import (
     ADDRESS_MAX,
     ADDRESS_MIN,
+    CONF_MODEL,
     CONF_TRANSMITTER,
     DEFAULT_ADDRESS,
+    DEFAULT_MODEL,
     DOMAIN,
     FREQUENCY,
+    MODELS,
     MODULATION,
 )
 
 
 def _build_schema(transmitters: list[str]) -> vol.Schema:
-    """Build the form schema for transmitter and address selection."""
+    """Build the form schema for the transmitter, address and model selection."""
     return vol.Schema(
         {
             vol.Required(CONF_TRANSMITTER): selector.EntitySelector(
@@ -38,6 +41,13 @@ def _build_schema(transmitters: list[str]) -> vol.Schema:
                     )
                 ),
                 vol.Coerce(int),
+            ),
+            vol.Required(CONF_MODEL, default=DEFAULT_MODEL): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=MODELS,
+                    translation_key=CONF_MODEL,
+                    mode=selector.SelectSelectorMode.LIST,
+                )
             ),
         }
     )
@@ -92,6 +102,7 @@ class HarborBreezeConfigFlow(ConfigFlow, domain=DOMAIN):
                 data={
                     CONF_TRANSMITTER: entity_entry.id,
                     CONF_ADDRESS: address,
+                    CONF_MODEL: user_input[CONF_MODEL],
                 },
             )
 
@@ -133,6 +144,7 @@ class HarborBreezeConfigFlow(ConfigFlow, domain=DOMAIN):
                 data={
                     CONF_TRANSMITTER: entity_entry.id,
                     CONF_ADDRESS: address,
+                    CONF_MODEL: user_input[CONF_MODEL],
                 },
             )
 
@@ -143,6 +155,7 @@ class HarborBreezeConfigFlow(ConfigFlow, domain=DOMAIN):
         suggested_values = {
             CONF_TRANSMITTER: suggested_transmitter,
             CONF_ADDRESS: entry.data[CONF_ADDRESS],
+            CONF_MODEL: entry.data.get(CONF_MODEL, DEFAULT_MODEL),
         }
 
         return self.async_show_form(

@@ -1,0 +1,35 @@
+# Describes the format for available Harbor Breeze services
+
+sync:
+  target:
+    entity:
+      integration: harbor_breeze
+      domain:
+        - fan
+        - light
+  fields:
+    state:
+      required: true
+      example: "on"
+      selector:
+        select:
+          options:
+            - "on"
+            - "off"
+    percentage:
+      selector:
+        number:
+          min: 1
+          max: 100
+          unit_of_measurement: "%"
+    direction:
+      selector:
+        select:
+          options:
+            - forward
+            - reverse
+    preset_mode:
+      selector:
+        select:
+          options:
+            - breeze

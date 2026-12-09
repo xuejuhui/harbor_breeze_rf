@@ -5,38 +5,26 @@ from typing import Any
 
 from homeassistant.components.fan import (
     DIRECTION_FORWARD,
-    DIRECTION_REVERSE,
     FanEntity,
     FanEntityFeature,
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_ON
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.util.percentage import (
     percentage_to_ranged_value,
     ranged_value_to_percentage,
 )
-from rf_protocols.codes.harbor_breeze.a25 import (
-    HarborBreezeA25Button,
-    HarborBreezeA25Command,
-)
 
+from .const import DOMAIN, PRESET_MODE_BREEZE
 from .entity import HarborBreezeEntity
 
 PARALLEL_UPDATES = 1
 
 _SPEED_RANGE = (1, 6)
-
-_LEVEL_TO_BUTTON = {
-    1: HarborBreezeA25Button.FAN_1,
-    2: HarborBreezeA25Button.FAN_2,
-    3: HarborBreezeA25Button.FAN_3,
-    4: HarborBreezeA25Button.FAN_4,
-    5: HarborBreezeA25Button.FAN_5,
-    6: HarborBreezeA25Button.FAN_6,
-}
 
 
 async def async_setup_entry(
@@ -53,19 +41,22 @@ class HarborBreezeFan(HarborBreezeEntity, FanEntity, RestoreEntity):
 
     _attr_name = None
     _attr_speed_count = 6
-    _attr_supported_features = (
-        FanEntityFeature.TURN_ON
-        | FanEntityFeature.TURN_OFF
-        | FanEntityFeature.SET_SPEED
-        | FanEntityFeature.DIRECTION
-        | FanEntityFeature.PRESET_MODE
-    )
-    _attr_preset_modes = ["breeze"]
 
     def __init__(self, entry: ConfigEntry) -> None:
         """Initialize the fan."""
         super().__init__(entry)
         self._attr_unique_id = entry.entry_id
+        supported_features = (
+            FanEntityFeature.TURN_ON
+            | FanEntityFeature.TURN_OFF
+            | FanEntityFeature.SET_SPEED
+        )
+        if self._commands.blow is not None:
+            supported_features |= FanEntityFeature.DIRECTION
+        if self._commands.breeze is not None:
+            supported_features |= FanEntityFeature.PRESET_MODE
+            self._attr_preset_modes = [PRESET_MODE_BREEZE]
+        self._attr_supported_features = supported_features
         self._is_on = False
         self._percentage: int | None = None
         self._direction: str | None = DIRECTION_FORWARD
@@ -98,11 +89,15 @@ class HarborBreezeFan(HarborBreezeEntity, FanEntity, RestoreEntity):
     async def async_added_to_hass(self) -> None:
         """Restore the last known state."""
         await super().async_added_to_hass()
-        if (last_state := await self.async_get_last_state()) is not None:
-            self._is_on = last_state.state == STATE_ON
-            self._percentage = last_state.attributes.get("percentage")
+        if (last_state := await self.async_get_last_state()) is None:
+            return
+        self._is_on = last_state.state == STATE_ON
+        self._percentage = last_state.attributes.get("percentage")
+        if self._commands.blow is not None:
             self._direction = last_state.attributes.get("direction", DIRECTION_FORWARD)
-            self._preset_mode = last_state.attributes.get("preset_mode")
+        preset_mode = last_state.attributes.get("preset_mode")
+        if preset_mode in (self._attr_preset_modes or []):
+            self._preset_mode = preset_mode
 
     async def async_turn_on(
         self,
@@ -132,7 +127,7 @@ class HarborBreezeFan(HarborBreezeEntity, FanEntity, RestoreEntity):
         """Turn the fan off."""
         # POWER is a toggle, so only send it when the fan is assumed on.
         if self._is_on:
-            await self._async_send_button(HarborBreezeA25Button.POWER)
+            await self._async_transmit(self._commands.power)
         self._is_on = False
         self.async_write_ha_state()
 
@@ -149,17 +144,56 @@ class HarborBreezeFan(HarborBreezeEntity, FanEntity, RestoreEntity):
 
     async def async_set_direction(self, direction: str) -> None:
         """Set the direction of the fan."""
-        if direction == DIRECTION_FORWARD:
-            await self._async_send_button(HarborBreezeA25Button.BLOW)
-        elif direction == DIRECTION_REVERSE:
-            await self._async_send_button(HarborBreezeA25Button.SUCK)
+        command = (
+            self._commands.blow
+            if direction == DIRECTION_FORWARD
+            else self._commands.suck
+        )
+        if command is None:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="direction_not_supported",
+                translation_placeholders={"entity_id": self.entity_id},
+            )
+        await self._async_transmit(command)
         self._direction = direction
+        self.async_write_ha_state()
+
+    async def async_sync_state(
+        self,
+        *,
+        state: str,
+        percentage: int | None = None,
+        direction: str | None = None,
+        preset_mode: str | None = None,
+    ) -> None:
+        """Set the assumed state without sending an RF command."""
+        if direction is not None and self._commands.blow is None:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="direction_not_supported",
+                translation_placeholders={"entity_id": self.entity_id},
+            )
+        if preset_mode is not None and self._commands.breeze is None:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="invalid_preset_mode",
+                translation_placeholders={"preset_mode": preset_mode},
+            )
+        self._is_on = state == STATE_ON
+        if percentage is not None:
+            self._percentage = percentage
+            self._preset_mode = None
+        if direction is not None:
+            self._direction = direction
+        if preset_mode is not None:
+            self._preset_mode = preset_mode
         self.async_write_ha_state()
 
     async def _async_set_speed(self, percentage: int) -> None:
         """Send the button for the speed closest to the percentage."""
         level = math.ceil(percentage_to_ranged_value(_SPEED_RANGE, percentage))
-        await self._async_send_button(_LEVEL_TO_BUTTON[level])
+        await self._async_transmit(self._commands.speeds[level - 1])
         self._percentage = ranged_value_to_percentage(_SPEED_RANGE, level)
         self._preset_mode = None
         self._is_on = True
@@ -167,15 +201,16 @@ class HarborBreezeFan(HarborBreezeEntity, FanEntity, RestoreEntity):
 
     async def _async_set_preset_mode(self, preset_mode: str) -> None:
         """Send the preset button, unless the fan is assumed to be in that preset."""
+        breeze = self._commands.breeze
+        if breeze is None or preset_mode != PRESET_MODE_BREEZE:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="invalid_preset_mode",
+                translation_placeholders={"preset_mode": preset_mode},
+            )
         # BREEZE is a toggle, so resending it while already in the preset turns it off.
         if not self._is_on or self._preset_mode != preset_mode:
-            await self._async_send_button(HarborBreezeA25Button.BREEZE)
+            await self._async_transmit(breeze)
         self._preset_mode = preset_mode
         self._is_on = True
         self.async_write_ha_state()
-
-    async def _async_send_button(self, button: HarborBreezeA25Button) -> None:
-        """Send an RF command for the given button."""
-        await self._async_send(
-            HarborBreezeA25Command(address=self._address, command=button)
-        )
