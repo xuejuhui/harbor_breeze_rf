@@ -1,0 +1,39 @@
+{
+    "config": {
+        "abort": {
+            "already_configured": "Device is already configured",
+            "no_compatible_transmitters": "No radio frequency transmitter supports {frequency} {modulation} transmissions. Please add a compatible transmitter first.",
+            "no_transmitters": "No radio frequency transmitters are available. Please set up a device first.",
+            "reconfigure_successful": "Reconfiguration was successful"
+        },
+        "step": {
+            "reconfigure": {
+                "data": {
+                    "address": "Address",
+                    "transmitter": "Radio frequency transmitter"
+                },
+                "data_description": {
+                    "address": "The 13-bit receiver address of the fan (0-8191).",
+                    "transmitter": "The radio frequency transmitter to use for sending commands."
+                }
+            },
+            "user": {
+                "data": {
+                    "address": "Address",
+                    "transmitter": "Radio frequency transmitter"
+                },
+                "data_description": {
+                    "address": "The 13-bit receiver address of the fan (0-8191).",
+                    "transmitter": "The radio frequency transmitter to use for sending commands."
+                }
+            }
+        }
+    },
+    "entity": {
+        "light": {
+            "light": {
+                "name": "Light"
+            }
+        }
+    }
+}
