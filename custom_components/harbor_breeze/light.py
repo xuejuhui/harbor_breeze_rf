@@ -3,7 +3,6 @@
 from typing import Any
 
 from homeassistant.components.light import ColorMode, LightEntity
-from homeassistant.components.radio_frequency import async_send_command
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_ON
 from homeassistant.core import HomeAssistant
@@ -60,14 +59,10 @@ class HarborBreezeLight(HarborBreezeEntity, LightEntity, RestoreEntity):
         self.async_write_ha_state()
 
     async def _async_send_light(self) -> None:
-        """Send the light toggle command via the configured transmitter."""
-        command = HarborBreezeA25Command(
-            address=self._address,
-            command=HarborBreezeA25Button.LIGHT,
-        )
-        await async_send_command(
-            self.hass,
-            self._transmitter,
-            command,
-            context=self._context,
+        """Send the light toggle command."""
+        await self._async_send(
+            HarborBreezeA25Command(
+                address=self._address,
+                command=HarborBreezeA25Button.LIGHT,
+            )
         )

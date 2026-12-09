@@ -1,8 +1,13 @@
 """Tests for the Harbor Breeze integration setup and unload."""
 
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import STATE_OFF, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
+
+from .common import MockRadioFrequencyEntity
+
+FAN_ENTITY_ID = "fan.harbor_breeze_fan_123"
 
 
 async def test_setup_and_unload_entry(
@@ -16,3 +21,30 @@ async def test_setup_and_unload_entry(
     await hass.async_block_till_done()
 
     assert init_harbor_breeze.state is ConfigEntryState.NOT_LOADED
+
+
+async def test_entities_follow_transmitter_availability(
+    hass: HomeAssistant,
+    mock_rf_entity: MockRadioFrequencyEntity,
+    init_harbor_breeze: MockConfigEntry,
+) -> None:
+    """Test the entities become unavailable with the transmitter."""
+    state = hass.states.get(FAN_ENTITY_ID)
+    assert state is not None
+    assert state.state == STATE_OFF
+
+    mock_rf_entity._attr_available = False
+    mock_rf_entity.async_write_ha_state()
+    await hass.async_block_till_done()
+
+    state = hass.states.get(FAN_ENTITY_ID)
+    assert state is not None
+    assert state.state == STATE_UNAVAILABLE
+
+    mock_rf_entity._attr_available = True
+    mock_rf_entity.async_write_ha_state()
+    await hass.async_block_till_done()
+
+    state = hass.states.get(FAN_ENTITY_ID)
+    assert state is not None
+    assert state.state == STATE_OFF

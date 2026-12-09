@@ -9,7 +9,6 @@ from homeassistant.components.fan import (
     FanEntity,
     FanEntityFeature,
 )
-from homeassistant.components.radio_frequency import async_send_command
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_ON
 from homeassistant.core import HomeAssistant
@@ -179,10 +178,6 @@ class HarborBreezeFan(HarborBreezeEntity, FanEntity, RestoreEntity):
 
     async def _async_send_button(self, button: HarborBreezeA25Button) -> None:
         """Send an RF command for the given button."""
-        command = HarborBreezeA25Command(address=self._address, command=button)
-        await async_send_command(
-            self.hass,
-            self._transmitter,
-            command,
-            context=self._context,
+        await self._async_send(
+            HarborBreezeA25Command(address=self._address, command=button)
         )

@@ -17,7 +17,8 @@ restored after a restart.
 
 ## Requirements
 
-- Home Assistant 2026.5 or newer, which ships the `radio_frequency` integration.
+- Home Assistant 2026.12.1 or newer, which ships the `radio_frequency`
+  integration.
 - A radio frequency transmitter entity that supports 315 MHz OOK, for example a
   Broadlink RM4 Pro set up with the `broadlink` integration.
 
@@ -55,11 +56,11 @@ integration entry.
 ## Development
 
 ```bash
-uv venv --python 3.14
+uv venv --python 3.14.2
 uv pip install -r requirements_test.txt
 uv run pytest
 ```
 
-The integration is tested against Home Assistant 2026.10 through
-`pytest-homeassistant-custom-component`; `hacs.json` keeps the minimum
-installed version at 2026.5, the first release with `radio_frequency`.
+`requirements_test.txt` uses `pytest-homeassistant` with the `radio-frequency`
+extra. Its version tracks Home Assistant, so bump both together; the pin also
+sets the minimum version in `hacs.json`.

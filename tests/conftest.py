@@ -4,7 +4,7 @@ import pytest
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.harbor_breeze.const import (
     CONF_TRANSMITTER,
@@ -18,11 +18,6 @@ from .common import (
 )
 
 TRANSMITTER_ENTITY_ID = "radio_frequency.test_rf_transmitter"
-
-
-@pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
-    """Load the integration from custom_components in every test."""
 
 
 @pytest.fixture(name="init_radio_frequency")
