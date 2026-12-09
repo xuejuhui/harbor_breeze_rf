@@ -1,4 +1,4 @@
-"""RF command values for the supported Harbor Breeze A25 variants."""
+"""RF command values for the supported Harbor Breeze RF variants."""
 
 from dataclasses import dataclass
 
@@ -9,7 +9,7 @@ from .const import MODEL_ALTERNATE, MODEL_STANDARD
 
 @dataclass(frozen=True, slots=True)
 class HarborBreezeCommands:
-    """Command values a Harbor Breeze variant responds to.
+    """Command values a Harbor Breeze RF variant responds to.
 
     A value of ``None`` means the variant has no such command, so the matching
     Home Assistant feature is not offered.

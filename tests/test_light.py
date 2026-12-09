@@ -1,4 +1,4 @@
-"""Tests for the Harbor Breeze light platform."""
+"""Tests for the Harbor Breeze RF light platform."""
 
 from homeassistant.components.light import DOMAIN as LIGHT_DOMAIN
 from homeassistant.const import (
@@ -23,12 +23,12 @@ from .common import MockRadioFrequencyEntity
 async def test_light_control(
     hass: HomeAssistant,
     mock_rf_entity: MockRadioFrequencyEntity,
-    init_harbor_breeze: MockConfigEntry,
+    init_harbor_breeze_rf: MockConfigEntry,
 ) -> None:
     """Test turning the light on and off."""
     registry = er.async_get(hass)
     entity_entries = er.async_entries_for_config_entry(
-        registry, init_harbor_breeze.entry_id
+        registry, init_harbor_breeze_rf.entry_id
     )
     light_entry = next(e for e in entity_entries if e.domain == "light")
     entity_id = light_entry.entity_id
@@ -77,12 +77,12 @@ async def test_light_control(
 async def test_repeated_calls_do_not_toggle(
     hass: HomeAssistant,
     mock_rf_entity: MockRadioFrequencyEntity,
-    init_harbor_breeze: MockConfigEntry,
+    init_harbor_breeze_rf: MockConfigEntry,
 ) -> None:
     """Test repeated turn_on and turn_off calls only send once each."""
     registry = er.async_get(hass)
     entity_entries = er.async_entries_for_config_entry(
-        registry, init_harbor_breeze.entry_id
+        registry, init_harbor_breeze_rf.entry_id
     )
     entity_id = next(e for e in entity_entries if e.domain == "light").entity_id
 
@@ -119,8 +119,8 @@ async def test_restore_state(
     mock_config_entry: MockConfigEntry,
 ) -> None:
     """Test restoring light state on startup."""
-    entity_id_with_suffix = "light.harbor_breeze_fan_123_light"
-    entity_id_without_suffix = "light.harbor_breeze_fan_123"
+    entity_id_with_suffix = "light.harbor_breeze_rf_fan_123_light"
+    entity_id_without_suffix = "light.harbor_breeze_rf_fan_123"
     mock_restore_cache(
         hass,
         [

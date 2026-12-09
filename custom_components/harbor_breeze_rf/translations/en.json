@@ -54,10 +54,13 @@
             "message": "{entity_id} is a light, which only supports the state field."
         },
         "no_targets": {
-            "message": "Target at least one Harbor Breeze fan or light."
+            "message": "Target at least one Harbor Breeze RF fan or light."
         },
-        "not_harbor_breeze_entity": {
-            "message": "{entity_id} is not provided by the Harbor Breeze integration."
+        "not_harbor_breeze_rf_entity": {
+            "message": "{entity_id} is not provided by the Harbor Breeze RF integration."
+        },
+        "transmitter_unavailable": {
+            "message": "No radio frequency transmitter is configured for {entity_id}."
         }
     },
     "selector": {

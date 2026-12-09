@@ -1,9 +1,9 @@
-# Describes the format for available Harbor Breeze services
+# Describes the format for available Harbor Breeze RF services
 
 sync:
   target:
     entity:
-      integration: harbor_breeze
+      integration: harbor_breeze_rf
       domain:
         - fan
         - light

@@ -1,5 +1,8 @@
-"""Tests for the Harbor Breeze fan platform."""
+"""Tests for the Harbor Breeze RF fan platform."""
 
+import asyncio
+
+import pytest
 from homeassistant.components.fan import (
     ATTR_DIRECTION,
     ATTR_PERCENTAGE,
@@ -28,16 +31,17 @@ from pytest_homeassistant.common import (
     MockConfigEntry,
     mock_restore_cache,
 )
+from rf_protocols import RadioFrequencyCommand
 from rf_protocols.codes.harbor_breeze.a25 import HarborBreezeA25Button
 
 from .common import MockRadioFrequencyEntity
 
-ENTITY_ID = "fan.harbor_breeze_fan_123"
+ENTITY_ID = "fan.harbor_breeze_rf_fan_123"
 
 
 async def test_initial_state(
     hass: HomeAssistant,
-    init_harbor_breeze: MockConfigEntry,
+    init_harbor_breeze_rf: MockConfigEntry,
 ) -> None:
     """Test initial state of the fan."""
     state = hass.states.get(ENTITY_ID)
@@ -52,7 +56,7 @@ async def test_initial_state(
 async def test_turn_on(
     hass: HomeAssistant,
     mock_rf_entity: MockRadioFrequencyEntity,
-    init_harbor_breeze: MockConfigEntry,
+    init_harbor_breeze_rf: MockConfigEntry,
 ) -> None:
     """Test turning on the fan with no options (defaults to level 3 / 50%)."""
     context = Context()
@@ -78,7 +82,7 @@ async def test_turn_on(
 async def test_turn_off(
     hass: HomeAssistant,
     mock_rf_entity: MockRadioFrequencyEntity,
-    init_harbor_breeze: MockConfigEntry,
+    init_harbor_breeze_rf: MockConfigEntry,
 ) -> None:
     """Test turning off the fan (sends POWER button)."""
     # First turn on
@@ -108,7 +112,7 @@ async def test_turn_off(
 async def test_set_percentage(
     hass: HomeAssistant,
     mock_rf_entity: MockRadioFrequencyEntity,
-    init_harbor_breeze: MockConfigEntry,
+    init_harbor_breeze_rf: MockConfigEntry,
 ) -> None:
     """Test setting speed percentages."""
     # Speed 1
@@ -159,7 +163,7 @@ async def test_set_percentage(
 async def test_turn_off_when_already_off_does_not_send(
     hass: HomeAssistant,
     mock_rf_entity: MockRadioFrequencyEntity,
-    init_harbor_breeze: MockConfigEntry,
+    init_harbor_breeze_rf: MockConfigEntry,
 ) -> None:
     """Test turning off an already-off fan does not toggle it back on."""
     await hass.services.async_call(
@@ -178,7 +182,7 @@ async def test_turn_off_when_already_off_does_not_send(
 async def test_set_percentage_zero_when_already_off_does_not_send(
     hass: HomeAssistant,
     mock_rf_entity: MockRadioFrequencyEntity,
-    init_harbor_breeze: MockConfigEntry,
+    init_harbor_breeze_rf: MockConfigEntry,
 ) -> None:
     """Test setting 0% on an already-off fan does not send POWER."""
     await hass.services.async_call(
@@ -197,7 +201,7 @@ async def test_set_percentage_zero_when_already_off_does_not_send(
 async def test_set_preset_mode_twice_sends_once(
     hass: HomeAssistant,
     mock_rf_entity: MockRadioFrequencyEntity,
-    init_harbor_breeze: MockConfigEntry,
+    init_harbor_breeze_rf: MockConfigEntry,
 ) -> None:
     """Test selecting the active preset again does not toggle it off."""
     for _ in range(2):
@@ -217,7 +221,7 @@ async def test_set_preset_mode_twice_sends_once(
 async def test_set_direction(
     hass: HomeAssistant,
     mock_rf_entity: MockRadioFrequencyEntity,
-    init_harbor_breeze: MockConfigEntry,
+    init_harbor_breeze_rf: MockConfigEntry,
 ) -> None:
     """Test setting fan direction."""
     # Reverse
@@ -252,7 +256,7 @@ async def test_set_direction(
 async def test_set_preset_mode(
     hass: HomeAssistant,
     mock_rf_entity: MockRadioFrequencyEntity,
-    init_harbor_breeze: MockConfigEntry,
+    init_harbor_breeze_rf: MockConfigEntry,
 ) -> None:
     """Test setting preset mode."""
     await hass.services.async_call(
@@ -306,7 +310,7 @@ async def test_restore_state(
 
 async def test_alternate_model_hides_breeze_and_direction(
     hass: HomeAssistant,
-    init_alternate_harbor_breeze: MockConfigEntry,
+    init_alternate_harbor_breeze_rf: MockConfigEntry,
 ) -> None:
     """Test the alternate code set only exposes on/off and speed."""
     state = hass.states.get(ENTITY_ID)
@@ -323,7 +327,7 @@ async def test_alternate_model_hides_breeze_and_direction(
 async def test_alternate_model_commands(
     hass: HomeAssistant,
     mock_rf_entity: MockRadioFrequencyEntity,
-    init_alternate_harbor_breeze: MockConfigEntry,
+    init_alternate_harbor_breeze_rf: MockConfigEntry,
 ) -> None:
     """Test the alternate code set uses its own power and speed values."""
     await hass.services.async_call(
@@ -342,6 +346,57 @@ async def test_alternate_model_commands(
     )
     assert mock_rf_entity.send_command_calls[-1].command.command == 0b111100
 
+    state = hass.states.get(ENTITY_ID)
+    assert state is not None
+    assert state.state == STATE_OFF
+
+
+async def test_concurrent_turn_off_sends_power_once(
+    hass: HomeAssistant,
+    mock_rf_entity: MockRadioFrequencyEntity,
+    init_harbor_breeze_rf: MockConfigEntry,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test concurrent turn-off calls cannot toggle the fan back on."""
+    await hass.services.async_call(
+        FAN_DOMAIN,
+        SERVICE_TURN_ON,
+        {ATTR_ENTITY_ID: ENTITY_ID},
+        blocking=True,
+    )
+    mock_rf_entity.send_command_calls.clear()
+
+    original_send = MockRadioFrequencyEntity.async_send_command
+
+    async def slow_send(
+        entity: MockRadioFrequencyEntity,
+        command: RadioFrequencyCommand,
+    ) -> None:
+        await asyncio.sleep(0.05)
+        await original_send(entity, command)
+
+    monkeypatch.setattr(MockRadioFrequencyEntity, "async_send_command", slow_send)
+
+    await asyncio.gather(
+        hass.services.async_call(
+            FAN_DOMAIN,
+            SERVICE_TURN_OFF,
+            {ATTR_ENTITY_ID: ENTITY_ID},
+            blocking=True,
+        ),
+        hass.services.async_call(
+            FAN_DOMAIN,
+            SERVICE_TURN_OFF,
+            {ATTR_ENTITY_ID: ENTITY_ID},
+            blocking=True,
+        ),
+    )
+
+    assert len(mock_rf_entity.send_command_calls) == 1
+    assert (
+        mock_rf_entity.send_command_calls[0].command.command
+        == HarborBreezeA25Button.POWER
+    )
     state = hass.states.get(ENTITY_ID)
     assert state is not None
     assert state.state == STATE_OFF

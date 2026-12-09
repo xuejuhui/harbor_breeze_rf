@@ -13,20 +13,18 @@ from homeassistant.helpers.restore_state import RestoreEntity
 from .const import DOMAIN
 from .entity import HarborBreezeEntity
 
-PARALLEL_UPDATES = 1
-
 
 async def async_setup_entry(
     hass: HomeAssistant,
     config_entry: ConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up the Harbor Breeze light platform."""
+    """Set up the Harbor Breeze RF light platform."""
     async_add_entities([HarborBreezeLight(config_entry)])
 
 
 class HarborBreezeLight(HarborBreezeEntity, LightEntity, RestoreEntity):
-    """Harbor Breeze fan light toggled via a single RF press."""
+    """Harbor Breeze RF fan light toggled via a single RF press."""
 
     _attr_color_mode = ColorMode.ONOFF
     _attr_supported_color_modes = {ColorMode.ONOFF}
@@ -46,20 +44,38 @@ class HarborBreezeLight(HarborBreezeEntity, LightEntity, RestoreEntity):
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn the light on by sending the toggle command."""
-        # The remote only has a toggle, so repeated calls must not flip it back.
-        if self._attr_is_on:
-            return
-        await self._async_transmit(self._commands.light)
-        self._attr_is_on = True
-        self.async_write_ha_state()
+        async with self._command_lock:
+            await self._async_set_is_on(True)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn the light off by sending the toggle command."""
-        if not self._attr_is_on:
+        async with self._command_lock:
+            await self._async_set_is_on(False)
+
+    async def _async_set_is_on(self, is_on: bool) -> None:
+        """Toggle the light to ``is_on``. Caller must hold ``_command_lock``."""
+        # The remote only has a toggle, so repeated calls must not flip it back.
+        if self._attr_is_on == is_on:
             return
         await self._async_transmit(self._commands.light)
-        self._attr_is_on = False
+        self._attr_is_on = is_on
         self.async_write_ha_state()
+
+    def validate_sync_state(
+        self,
+        *,
+        state: str,
+        percentage: int | None = None,
+        direction: str | None = None,
+        preset_mode: str | None = None,
+    ) -> None:
+        """Raise if any fan-only sync field is given."""
+        if percentage is not None or direction is not None or preset_mode is not None:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="light_only_supports_state",
+                translation_placeholders={"entity_id": self.entity_id},
+            )
 
     async def async_sync_state(
         self,
@@ -70,11 +86,12 @@ class HarborBreezeLight(HarborBreezeEntity, LightEntity, RestoreEntity):
         preset_mode: str | None = None,
     ) -> None:
         """Set the assumed state without sending an RF command."""
-        if percentage is not None or direction is not None or preset_mode is not None:
-            raise ServiceValidationError(
-                translation_domain=DOMAIN,
-                translation_key="light_only_supports_state",
-                translation_placeholders={"entity_id": self.entity_id},
-            )
-        self._attr_is_on = state == STATE_ON
-        self.async_write_ha_state()
+        self.validate_sync_state(
+            state=state,
+            percentage=percentage,
+            direction=direction,
+            preset_mode=preset_mode,
+        )
+        async with self._command_lock:
+            self._attr_is_on = state == STATE_ON
+            self.async_write_ha_state()

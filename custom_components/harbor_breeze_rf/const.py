@@ -4,7 +4,7 @@ from typing import Final
 
 from rf_protocols import ModulationType
 
-DOMAIN: Final = "harbor_breeze"
+DOMAIN: Final = "harbor_breeze_rf"
 
 CONF_TRANSMITTER: Final = "transmitter"
 CONF_MODEL: Final = "model"
@@ -17,6 +17,7 @@ DEFAULT_MODEL: Final = MODEL_STANDARD
 PRESET_MODE_BREEZE: Final = "breeze"
 
 DATA_ENTITIES: Final = f"{DOMAIN}_entities"
+DATA_TRANSMIT_LOCK: Final = f"{DOMAIN}_transmit_lock"
 
 ADDRESS_MIN: Final = 0
 ADDRESS_MAX: Final = 8191

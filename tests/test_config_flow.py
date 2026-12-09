@@ -10,7 +10,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.harbor_breeze.const import (
+from custom_components.harbor_breeze_rf.const import (
     CONF_MODEL,
     CONF_TRANSMITTER,
     DEFAULT_MODEL,
@@ -50,7 +50,7 @@ async def test_user_flow_success(
     )
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["title"] == "Harbor Breeze Fan (123)"
+    assert result["title"] == "Harbor Breeze RF Fan (123)"
     assert result["data"] == {
         CONF_TRANSMITTER: entity_entry.id,
         CONF_ADDRESS: 123,
@@ -270,7 +270,7 @@ async def test_reconfigure_flow_already_configured(
     # Set up a second entry at address 456
     config_entry_two = MockConfigEntry(
         domain=DOMAIN,
-        title="Harbor Breeze Fan (456)",
+        title="Harbor Breeze RF Fan (456)",
         data={
             CONF_TRANSMITTER: entity_entry.id,
             CONF_ADDRESS: 456,

@@ -66,7 +66,7 @@ async def _async_sync(call: ServiceCall) -> None:
             if entity is None:
                 raise ServiceValidationError(
                     translation_domain=DOMAIN,
-                    translation_key="not_harbor_breeze_entity",
+                    translation_key="not_harbor_breeze_rf_entity",
                     translation_placeholders={"entity_id": entity_id},
                 )
             targets.append(entity)
@@ -77,10 +77,15 @@ async def _async_sync(call: ServiceCall) -> None:
             translation_key="no_targets",
         )
 
+    sync_state = {
+        ATTR_STATE: call.data[ATTR_STATE],
+        ATTR_PERCENTAGE: call.data.get(ATTR_PERCENTAGE),
+        ATTR_DIRECTION: call.data.get(ATTR_DIRECTION),
+        ATTR_PRESET_MODE: call.data.get(ATTR_PRESET_MODE),
+    }
+    # Validate every target first so a bad target cannot leave earlier
+    # targets synced after the call has already failed.
     for entity in targets:
-        await entity.async_sync_state(
-            state=call.data[ATTR_STATE],
-            percentage=call.data.get(ATTR_PERCENTAGE),
-            direction=call.data.get(ATTR_DIRECTION),
-            preset_mode=call.data.get(ATTR_PRESET_MODE),
-        )
+        entity.validate_sync_state(**sync_state)
+    for entity in targets:
+        await entity.async_sync_state(**sync_state)

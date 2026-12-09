@@ -1,14 +1,14 @@
 {
-  "domain": "harbor_breeze",
-  "name": "Harbor Breeze",
+  "domain": "harbor_breeze_rf",
+  "name": "Harbor Breeze RF (Unofficial)",
   "categories": ["climate.fans_ventilation", "lighting"],
   "codeowners": ["@xuejuhui"],
   "config_flow": true,
   "connectivity": ["rf"],
   "dependencies": ["radio_frequency"],
-  "documentation": "https://github.com/xuejuhui/harbor_breeze#readme",
+  "documentation": "https://github.com/xuejuhui/harbor_breeze_rf#readme",
   "integration_type": "device",
   "iot_class": "assumed_state",
-  "issue_tracker": "https://github.com/xuejuhui/harbor_breeze/issues",
+  "issue_tracker": "https://github.com/xuejuhui/harbor_breeze_rf/issues",
   "version": "0.1.3"
 }

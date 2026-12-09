@@ -6,7 +6,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.harbor_breeze.const import (
+from custom_components.harbor_breeze_rf.const import (
     CONF_MODEL,
     CONF_TRANSMITTER,
     DOMAIN,
@@ -42,13 +42,13 @@ def mock_config_entry_fixture(
     hass: HomeAssistant,
     mock_rf_entity: MockRadioFrequencyEntity,
 ) -> MockConfigEntry:
-    """Return a mock config entry for Harbor Breeze."""
+    """Return a mock config entry for Harbor Breeze RF."""
     entity_registry = er.async_get(hass)
     entity_entry = entity_registry.async_get(TRANSMITTER_ENTITY_ID)
     assert entity_entry is not None
     return MockConfigEntry(
         domain=DOMAIN,
-        title="Harbor Breeze Fan (123)",
+        title="Harbor Breeze RF Fan (123)",
         data={
             CONF_TRANSMITTER: entity_entry.id,
             CONF_ADDRESS: 123,
@@ -57,11 +57,11 @@ def mock_config_entry_fixture(
     )
 
 
-@pytest.fixture(name="init_harbor_breeze")
-async def init_harbor_breeze_fixture(
+@pytest.fixture(name="init_harbor_breeze_rf")
+async def init_harbor_breeze_rf_fixture(
     hass: HomeAssistant, mock_config_entry: MockConfigEntry
 ) -> MockConfigEntry:
-    """Set up the Harbor Breeze integration."""
+    """Set up the Harbor Breeze RF integration."""
     mock_config_entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
     await hass.async_block_till_done()
@@ -79,7 +79,7 @@ def mock_alternate_config_entry_fixture(
     assert entity_entry is not None
     return MockConfigEntry(
         domain=DOMAIN,
-        title="Harbor Breeze Fan (123)",
+        title="Harbor Breeze RF Fan (123)",
         data={
             CONF_TRANSMITTER: entity_entry.id,
             CONF_ADDRESS: 123,
@@ -89,11 +89,11 @@ def mock_alternate_config_entry_fixture(
     )
 
 
-@pytest.fixture(name="init_alternate_harbor_breeze")
-async def init_alternate_harbor_breeze_fixture(
+@pytest.fixture(name="init_alternate_harbor_breeze_rf")
+async def init_alternate_harbor_breeze_rf_fixture(
     hass: HomeAssistant, mock_alternate_config_entry: MockConfigEntry
 ) -> MockConfigEntry:
-    """Set up the Harbor Breeze integration with the alternate code set."""
+    """Set up the Harbor Breeze RF integration with the alternate code set."""
     mock_alternate_config_entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(mock_alternate_config_entry.entry_id)
     await hass.async_block_till_done()
