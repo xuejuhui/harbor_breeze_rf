@@ -77,6 +77,11 @@ Assistant; your config entries and entity IDs are kept.
 If you installed manually, download the latest release and replace the
 `custom_components/harbor_breeze` folder, then restart.
 
+If no update appears, open the repository page in the Marketplace: that
+refreshes its GitHub data. Marketplace only refreshes installed custom
+repositories in the background (every 48 hours) when its GitHub account is
+connected, and the generic "check for updates" does not refresh them.
+
 ## Syncing the assumed state
 
 RF is one-way and the remote only sends toggles, so an entity can drift from the
