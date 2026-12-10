@@ -9,9 +9,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from custom_components.harbor_breeze_rf.const import (
     CONF_MODEL,
     CONF_POWER_SENSOR,
-    CONF_POWER_THRESHOLD,
     CONF_TRANSMITTER,
-    DEFAULT_POWER_THRESHOLD_W,
     DOMAIN,
     MODEL_ALTERNATE,
 )
@@ -131,7 +129,6 @@ def mock_power_config_entry_fixture(
             CONF_TRANSMITTER: entity_entry.id,
             CONF_ADDRESS: 123,
             CONF_POWER_SENSOR: sensor_entry.id,
-            CONF_POWER_THRESHOLD: DEFAULT_POWER_THRESHOLD_W,
         },
         unique_id=f"{entity_entry.id}_123",
     )

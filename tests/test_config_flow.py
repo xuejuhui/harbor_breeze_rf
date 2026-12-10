@@ -13,7 +13,6 @@ from pytest_homeassistant.common import MockConfigEntry
 from custom_components.harbor_breeze_rf.const import (
     CONF_MODEL,
     CONF_POWER_SENSOR,
-    CONF_POWER_THRESHOLD,
     CONF_TRANSMITTER,
     DEFAULT_MODEL,
     DOMAIN,
@@ -314,7 +313,6 @@ async def test_user_flow_with_power_sensor(
             CONF_TRANSMITTER: TRANSMITTER_ENTITY_ID,
             CONF_ADDRESS: 123,
             CONF_POWER_SENSOR: POWER_SENSOR_ENTITY_ID,
-            CONF_POWER_THRESHOLD: 7.5,
             CONF_MODEL: MODEL_STANDARD,
         },
     )
@@ -323,7 +321,6 @@ async def test_user_flow_with_power_sensor(
     sensor_entry = entity_registry.async_get(POWER_SENSOR_ENTITY_ID)
     assert sensor_entry is not None
     assert result["data"][CONF_POWER_SENSOR] == sensor_entry.id
-    assert result["data"][CONF_POWER_THRESHOLD] == 7.5
 
 
 async def test_reconfigure_with_power_sensor(
@@ -342,7 +339,6 @@ async def test_reconfigure_with_power_sensor(
             CONF_TRANSMITTER: TRANSMITTER_ENTITY_ID,
             CONF_ADDRESS: 123,
             CONF_POWER_SENSOR: POWER_SENSOR_ENTITY_ID,
-            CONF_POWER_THRESHOLD: 3.0,
         },
     )
 
@@ -351,7 +347,6 @@ async def test_reconfigure_with_power_sensor(
     sensor_entry = entity_registry.async_get(POWER_SENSOR_ENTITY_ID)
     assert sensor_entry is not None
     assert mock_config_entry.data[CONF_POWER_SENSOR] == sensor_entry.id
-    assert mock_config_entry.data[CONF_POWER_THRESHOLD] == 3.0
 
 
 async def test_user_flow_power_sensor_already_configured(
@@ -425,7 +420,6 @@ async def test_reconfigure_preserves_missing_power_sensor(
             CONF_TRANSMITTER: transmitter_entry.id,
             CONF_ADDRESS: 123,
             CONF_POWER_SENSOR: "missing-sensor-uuid",
-            CONF_POWER_THRESHOLD: 5.0,
         },
         unique_id=f"{transmitter_entry.id}_123",
     )

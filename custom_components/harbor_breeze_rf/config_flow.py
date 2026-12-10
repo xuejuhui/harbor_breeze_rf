@@ -16,11 +16,9 @@ from .const import (
     ADDRESS_MIN,
     CONF_MODEL,
     CONF_POWER_SENSOR,
-    CONF_POWER_THRESHOLD,
     CONF_TRANSMITTER,
     DEFAULT_ADDRESS,
     DEFAULT_MODEL,
-    DEFAULT_POWER_THRESHOLD_W,
     DOMAIN,
     FREQUENCY,
     MODELS,
@@ -47,20 +45,6 @@ def _build_schema(transmitters: list[str]) -> vol.Schema:
             ),
             vol.Optional(CONF_POWER_SENSOR): selector.EntitySelector(
                 selector.EntitySelectorConfig(domain="sensor", device_class="power"),
-            ),
-            vol.Optional(
-                CONF_POWER_THRESHOLD, default=DEFAULT_POWER_THRESHOLD_W
-            ): vol.All(
-                selector.NumberSelector(
-                    selector.NumberSelectorConfig(
-                        min=0.1,
-                        max=1000,
-                        step=0.1,
-                        unit_of_measurement="W",
-                        mode=selector.NumberSelectorMode.BOX,
-                    )
-                ),
-                vol.Coerce(float),
             ),
             vol.Required(CONF_MODEL, default=DEFAULT_MODEL): selector.SelectSelector(
                 selector.SelectSelectorConfig(
@@ -124,12 +108,7 @@ class HarborBreezeConfigFlow(ConfigFlow, domain=DOMAIN):
             entity_entry = registry.async_get(user_input[CONF_TRANSMITTER])
             suggested = {
                 key: user_input[key]
-                for key in (
-                    CONF_ADDRESS,
-                    CONF_MODEL,
-                    CONF_POWER_SENSOR,
-                    CONF_POWER_THRESHOLD,
-                )
+                for key in (CONF_ADDRESS, CONF_MODEL, CONF_POWER_SENSOR)
                 if key in user_input
             }
             if entity_entry is None:
@@ -194,9 +173,6 @@ class HarborBreezeConfigFlow(ConfigFlow, domain=DOMAIN):
             }
             if power_sensor_uuid is not None:
                 data[CONF_POWER_SENSOR] = power_sensor_uuid
-                data[CONF_POWER_THRESHOLD] = float(
-                    user_input.get(CONF_POWER_THRESHOLD, DEFAULT_POWER_THRESHOLD_W)
-                )
             title = f"Harbor Breeze RF Fan ({address})"
 
             if entry is None:
@@ -226,9 +202,6 @@ class HarborBreezeConfigFlow(ConfigFlow, domain=DOMAIN):
                 CONF_ADDRESS: entry.data[CONF_ADDRESS],
                 CONF_MODEL: entry.data.get(CONF_MODEL, DEFAULT_MODEL),
                 CONF_POWER_SENSOR: power_sensor_id,
-                CONF_POWER_THRESHOLD: entry.data.get(
-                    CONF_POWER_THRESHOLD, DEFAULT_POWER_THRESHOLD_W
-                ),
             }
 
         data_schema = _build_schema(transmitters)

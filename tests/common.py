@@ -83,6 +83,7 @@ class MockPowerSensorEntity(SensorEntity):
     """Mock power sensor entity for testing wattage corrections."""
 
     _attr_has_entity_name = True
+    _attr_should_poll = False
     _attr_name = "Fan power"
     _attr_device_class = SensorDeviceClass.POWER
     _attr_native_unit_of_measurement = UnitOfPower.WATT

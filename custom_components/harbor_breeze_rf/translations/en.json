@@ -18,14 +18,12 @@
                     "address": "Address",
                     "model": "Model",
                     "power_sensor": "Fan power sensor (optional)",
-                    "power_threshold": "Fan-on threshold (W)",
                     "transmitter": "Radio frequency transmitter"
                 },
                 "data_description": {
                     "address": "The 13-bit address the receiver learned from its remote during pairing (0-8191). It is not printed on the remote.",
                     "model": "Code set the fan responds to. Use Alternate if power and speed commands do nothing.",
-                    "power_sensor": "Optional power sensor measuring this fan's circuit (e.g. a Shelly relay). Used to correct the assumed on/off state from measured wattage.",
-                    "power_threshold": "Wattage at or above which the fan is assumed on when the light is off; below it, fan and light are assumed off.",
+                    "power_sensor": "Optional power sensor measuring this fan's circuit (e.g. a Shelly relay). Shown on this device's page by a diagnostic Fan power sensor; it does not affect fan or light state.",
                     "transmitter": "The radio frequency transmitter to use for sending commands."
                 }
             },
@@ -34,14 +32,12 @@
                     "address": "Address",
                     "model": "Model",
                     "power_sensor": "Fan power sensor (optional)",
-                    "power_threshold": "Fan-on threshold (W)",
                     "transmitter": "Radio frequency transmitter"
                 },
                 "data_description": {
                     "address": "The 13-bit address the receiver learned from its remote during pairing (0-8191). It is not printed on the remote.",
                     "model": "Code set the fan responds to. Use Alternate if power and speed commands do nothing.",
-                    "power_sensor": "Optional power sensor measuring this fan's circuit (e.g. a Shelly relay). Used to correct the assumed on/off state from measured wattage.",
-                    "power_threshold": "Wattage at or above which the fan is assumed on when the light is off; below it, fan and light are assumed off.",
+                    "power_sensor": "Optional power sensor measuring this fan's circuit (e.g. a Shelly relay). Shown on this device's page by a diagnostic Fan power sensor; it does not affect fan or light state.",
                     "transmitter": "The radio frequency transmitter to use for sending commands."
                 }
             }
@@ -51,6 +47,11 @@
         "light": {
             "light": {
                 "name": "Light"
+            }
+        },
+        "sensor": {
+            "power": {
+                "name": "Fan power"
             }
         }
     },

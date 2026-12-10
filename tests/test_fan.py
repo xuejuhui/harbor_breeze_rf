@@ -19,18 +19,14 @@ from homeassistant.components.fan import (
 from homeassistant.components.fan import (
     DOMAIN as FAN_DOMAIN,
 )
-from homeassistant.components.light import DOMAIN as LIGHT_DOMAIN
-from homeassistant.components.light import SERVICE_TURN_ON as LIGHT_SERVICE_TURN_ON
 from homeassistant.const import (
     ATTR_ASSUMED_STATE,
     ATTR_ENTITY_ID,
     ATTR_SUPPORTED_FEATURES,
     STATE_OFF,
     STATE_ON,
-    STATE_UNAVAILABLE,
 )
 from homeassistant.core import Context, HomeAssistant, State
-from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import (
     MockConfigEntry,
     mock_restore_cache,
@@ -38,11 +34,9 @@ from pytest_homeassistant.common import (
 from rf_protocols import RadioFrequencyCommand
 from rf_protocols.codes.harbor_breeze.a25 import HarborBreezeA25Button
 
-from .common import MockPowerSensorEntity, MockRadioFrequencyEntity
-from .conftest import POWER_SENSOR_ENTITY_ID
+from .common import MockRadioFrequencyEntity
 
 ENTITY_ID = "fan.harbor_breeze_rf_fan_123"
-LIGHT_ENTITY_ID = "light.harbor_breeze_rf_fan_123_light"
 
 
 async def test_initial_state(
@@ -355,174 +349,6 @@ async def test_alternate_model_commands(
     state = hass.states.get(ENTITY_ID)
     assert state is not None
     assert state.state == STATE_OFF
-
-
-async def test_power_sensor_corrects_fan_on_off(
-    hass: HomeAssistant,
-    mock_rf_entity: MockRadioFrequencyEntity,
-    mock_power_sensor: MockPowerSensorEntity,
-    init_with_power_sensor: MockConfigEntry,
-) -> None:
-    """Test measured wattage corrects the fan's assumed on/off state."""
-    state = hass.states.get(ENTITY_ID)
-    assert state is not None
-    assert state.state == STATE_OFF
-
-    mock_power_sensor.set_power(30.0)
-    await hass.async_block_till_done()
-    state = hass.states.get(ENTITY_ID)
-    assert state is not None
-    assert state.state == STATE_ON
-    assert mock_rf_entity.send_command_calls == []
-
-    mock_power_sensor.set_power(0.0)
-    await hass.async_block_till_done()
-    state = hass.states.get(ENTITY_ID)
-    assert state is not None
-    assert state.state == STATE_OFF
-    assert mock_rf_entity.send_command_calls == []
-
-
-async def test_power_sensor_no_fan_on_inference_when_light_on(
-    hass: HomeAssistant,
-    mock_rf_entity: MockRadioFrequencyEntity,
-    mock_power_sensor: MockPowerSensorEntity,
-    init_with_power_sensor: MockConfigEntry,
-) -> None:
-    """Test light-only wattage does not turn the assumed fan state on."""
-    await hass.services.async_call(
-        LIGHT_DOMAIN,
-        LIGHT_SERVICE_TURN_ON,
-        {ATTR_ENTITY_ID: LIGHT_ENTITY_ID},
-        blocking=True,
-    )
-    mock_rf_entity.send_command_calls.clear()
-
-    mock_power_sensor.set_power(12.0)
-    await hass.async_block_till_done()
-    fan_state = hass.states.get(ENTITY_ID)
-    assert fan_state is not None
-    assert fan_state.state == STATE_OFF
-    light_state = hass.states.get(LIGHT_ENTITY_ID)
-    assert light_state is not None
-    assert light_state.state == STATE_ON
-
-    mock_power_sensor.set_power(0.0)
-    await hass.async_block_till_done()
-    light_state = hass.states.get(LIGHT_ENTITY_ID)
-    assert light_state is not None
-    assert light_state.state == STATE_OFF
-    assert mock_rf_entity.send_command_calls == []
-
-
-async def test_power_sensor_unavailable_is_ignored(
-    hass: HomeAssistant,
-    mock_power_sensor: MockPowerSensorEntity,
-    init_with_power_sensor: MockConfigEntry,
-) -> None:
-    """Test an unavailable power sensor leaves the assumed state unchanged."""
-    await hass.services.async_call(
-        FAN_DOMAIN,
-        SERVICE_TURN_ON,
-        {ATTR_ENTITY_ID: ENTITY_ID},
-        blocking=True,
-    )
-
-    hass.states.async_set(POWER_SENSOR_ENTITY_ID, STATE_UNAVAILABLE)
-    await hass.async_block_till_done()
-
-    state = hass.states.get(ENTITY_ID)
-    assert state is not None
-    assert state.state == STATE_ON
-
-
-async def test_power_correction_applies_over_restored_state(
-    hass: HomeAssistant,
-    mock_rf_entity: MockRadioFrequencyEntity,
-    mock_power_sensor: MockPowerSensorEntity,
-    mock_power_config_entry: MockConfigEntry,
-) -> None:
-    """Test a 0W reading at startup corrects restored on states to off."""
-    mock_restore_cache(
-        hass,
-        [
-            State(ENTITY_ID, STATE_ON),
-            State(LIGHT_ENTITY_ID, STATE_ON),
-        ],
-    )
-    mock_power_config_entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(mock_power_config_entry.entry_id)
-    await hass.async_block_till_done()
-
-    fan_state = hass.states.get(ENTITY_ID)
-    assert fan_state is not None
-    assert fan_state.state == STATE_OFF
-    light_state = hass.states.get(LIGHT_ENTITY_ID)
-    assert light_state is not None
-    assert light_state.state == STATE_OFF
-    assert mock_rf_entity.send_command_calls == []
-
-
-async def test_power_correction_at_startup_respects_restored_light(
-    hass: HomeAssistant,
-    mock_power_sensor: MockPowerSensorEntity,
-    mock_power_config_entry: MockConfigEntry,
-) -> None:
-    """Test light-only draw at startup does not turn the restored fan on."""
-    mock_power_sensor.set_power(12.0)
-    mock_restore_cache(
-        hass,
-        [
-            State(ENTITY_ID, STATE_OFF),
-            State(LIGHT_ENTITY_ID, STATE_ON),
-        ],
-    )
-    mock_power_config_entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(mock_power_config_entry.entry_id)
-    await hass.async_block_till_done()
-
-    fan_state = hass.states.get(ENTITY_ID)
-    assert fan_state is not None
-    assert fan_state.state == STATE_OFF
-    light_state = hass.states.get(LIGHT_ENTITY_ID)
-    assert light_state is not None
-    assert light_state.state == STATE_ON
-
-
-async def test_power_sensor_non_finite_is_ignored(
-    hass: HomeAssistant,
-    mock_power_sensor: MockPowerSensorEntity,
-    init_with_power_sensor: MockConfigEntry,
-) -> None:
-    """Test nan/inf power readings do not turn the fan on."""
-    hass.states.async_set(POWER_SENSOR_ENTITY_ID, "nan")
-    await hass.async_block_till_done()
-    hass.states.async_set(POWER_SENSOR_ENTITY_ID, "inf")
-    await hass.async_block_till_done()
-
-    state = hass.states.get(ENTITY_ID)
-    assert state is not None
-    assert state.state == STATE_OFF
-
-
-async def test_power_sensor_rename_keeps_tracking(
-    hass: HomeAssistant,
-    mock_power_sensor: MockPowerSensorEntity,
-    init_with_power_sensor: MockConfigEntry,
-    entity_registry: er.EntityRegistry,
-) -> None:
-    """Test corrections keep working after the sensor entity is renamed."""
-    entity_registry.async_update_entity(
-        POWER_SENSOR_ENTITY_ID, new_entity_id="sensor.renamed_fan_power"
-    )
-    await hass.async_block_till_done()
-
-    mock_power_sensor.set_power(30.0)
-    await hass.async_block_till_done()
-
-    state = hass.states.get(ENTITY_ID)
-    assert state is not None
-    assert state.state == STATE_ON
 
 
 async def test_concurrent_turn_off_sends_power_once(

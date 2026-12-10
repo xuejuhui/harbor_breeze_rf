@@ -9,7 +9,7 @@ from homeassistant.core import HomeAssistant
 from .const import DATA_ENTITIES, DATA_TRANSMIT_LOCK
 from .services import async_setup_services, async_unload_services
 
-PLATFORMS: Final = (Platform.FAN, Platform.LIGHT)
+PLATFORMS: Final = (Platform.FAN, Platform.LIGHT, Platform.SENSOR)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

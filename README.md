@@ -43,12 +43,10 @@ do. Several fans can share one
 transmitter if their addresses differ.
 
 Optionally pick a **fan power sensor** (a power `sensor`, e.g. from a Shelly
-relay measuring this fan's circuit) with a wattage threshold. The integration
-then corrects the assumed on/off state from the measured draw, without sending
-RF: below the threshold both fan and light are assumed off, and at or above it
-the fan is assumed on only while the light is assumed off — on a shared
-fan+light circuit, light draw alone cannot be told apart from the fan. Speed
-and preset are not inferred. Leave it empty if no sensor measures this fan.
+relay measuring this fan's circuit). A diagnostic **Fan power** sensor then
+appears on the fan's device page mirroring that sensor's wattage, with the
+source entity as an attribute. It is display-only: it does not change the
+fan or light state. Leave the sensor empty if no sensor measures this fan.
 
 Pick the code set:
 
