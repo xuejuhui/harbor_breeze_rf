@@ -4,9 +4,12 @@
             "already_configured": "Device is already configured",
             "no_compatible_transmitters": "No radio frequency transmitter supports {frequency} {modulation} transmissions. Please add a compatible transmitter first.",
             "no_transmitters": "No radio frequency transmitters are available. Please set up a device first.",
+            "power_sensor_already_configured": "This power sensor is already used by another fan",
             "reconfigure_successful": "Reconfiguration was successful"
         },
         "error": {
+            "invalid_power_sensor": "Select a sensor with the power device class.",
+            "power_sensor_not_found": "The selected power sensor is no longer available. Select another one or clear the field.",
             "transmitter_not_found": "The selected transmitter is no longer available. Select another one."
         },
         "step": {
@@ -14,11 +17,15 @@
                 "data": {
                     "address": "Address",
                     "model": "Model",
+                    "power_sensor": "Fan power sensor (optional)",
+                    "power_threshold": "Fan-on threshold (W)",
                     "transmitter": "Radio frequency transmitter"
                 },
                 "data_description": {
-                    "address": "The 13-bit receiver address of the fan (0-8191).",
+                    "address": "The 13-bit address the receiver learned from its remote during pairing (0-8191). It is not printed on the remote.",
                     "model": "Code set the fan responds to. Use Alternate if power and speed commands do nothing.",
+                    "power_sensor": "Optional power sensor measuring this fan's circuit (e.g. a Shelly relay). Used to correct the assumed on/off state from measured wattage.",
+                    "power_threshold": "Wattage at or above which the fan is assumed on when the light is off; below it, fan and light are assumed off.",
                     "transmitter": "The radio frequency transmitter to use for sending commands."
                 }
             },
@@ -26,11 +33,15 @@
                 "data": {
                     "address": "Address",
                     "model": "Model",
+                    "power_sensor": "Fan power sensor (optional)",
+                    "power_threshold": "Fan-on threshold (W)",
                     "transmitter": "Radio frequency transmitter"
                 },
                 "data_description": {
-                    "address": "The 13-bit receiver address of the fan (0-8191).",
+                    "address": "The 13-bit address the receiver learned from its remote during pairing (0-8191). It is not printed on the remote.",
                     "model": "Code set the fan responds to. Use Alternate if power and speed commands do nothing.",
+                    "power_sensor": "Optional power sensor measuring this fan's circuit (e.g. a Shelly relay). Used to correct the assumed on/off state from measured wattage.",
+                    "power_threshold": "Wattage at or above which the fan is assumed on when the light is off; below it, fan and light are assumed off.",
                     "transmitter": "The radio frequency transmitter to use for sending commands."
                 }
             }

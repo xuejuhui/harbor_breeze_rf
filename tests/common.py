@@ -12,6 +12,10 @@ from homeassistant.components.radio_frequency import (
     RadioFrequencyTransmitterEntity,
 )
 from homeassistant.components.radio_frequency.const import DOMAIN
+from homeassistant.components.sensor import DATA_COMPONENT as SENSOR_DATA_COMPONENT
+from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN
+from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
+from homeassistant.const import UnitOfPower
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 from rf_protocols import RadioFrequencyCommand
@@ -72,4 +76,34 @@ async def add_mock_transmitter(
     )
     component = hass.data[DATA_COMPONENT]
     await component.async_add_entities([entity])
+    return entity
+
+
+class MockPowerSensorEntity(SensorEntity):
+    """Mock power sensor entity for testing wattage corrections."""
+
+    _attr_has_entity_name = True
+    _attr_name = "Fan power"
+    _attr_device_class = SensorDeviceClass.POWER
+    _attr_native_unit_of_measurement = UnitOfPower.WATT
+
+    def __init__(self, unique_id: str) -> None:
+        """Initialize mock entity."""
+        self._attr_unique_id = unique_id
+        self._attr_native_value: float = 0.0
+
+    def set_power(self, watts: float) -> None:
+        """Set the measured wattage and write state."""
+        self._attr_native_value = watts
+        self.async_write_ha_state()
+
+
+async def add_mock_power_sensor(hass: HomeAssistant) -> MockPowerSensorEntity:
+    """Add a mock power sensor entity (sensor.fan_power) to the running integration."""
+    assert await async_setup_component(hass, SENSOR_DOMAIN, {})
+    await hass.async_block_till_done()
+    entity = MockPowerSensorEntity("test_power_sensor")
+    component = hass.data[SENSOR_DATA_COMPONENT]
+    await component.async_add_entities([entity])
+    await hass.async_block_till_done()
     return entity

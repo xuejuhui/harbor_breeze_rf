@@ -10,7 +10,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
-from .const import DOMAIN
+from .const import DATA_ENTITIES, DOMAIN
 from .entity import HarborBreezeEntity
 
 
@@ -29,6 +29,11 @@ class HarborBreezeLight(HarborBreezeEntity, LightEntity, RestoreEntity):
     _attr_color_mode = ColorMode.ONOFF
     _attr_supported_color_modes = {ColorMode.ONOFF}
     _attr_translation_key = "light"
+    _kind = "light"
+
+    def _assumed_is_on(self) -> bool:
+        """Return the assumed on/off state of the light."""
+        return bool(self._attr_is_on)
 
     def __init__(self, entry: ConfigEntry) -> None:
         """Initialize the light."""
@@ -37,10 +42,17 @@ class HarborBreezeLight(HarborBreezeEntity, LightEntity, RestoreEntity):
         self._attr_is_on = False
 
     async def async_added_to_hass(self) -> None:
-        """Restore the last known on/off state."""
+        """Restore the last known on/off state, then apply power corrections."""
         await super().async_added_to_hass()
         if (last_state := await self.async_get_last_state()) is not None:
             self._attr_is_on = last_state.state == STATE_ON
+        self._restored = True
+        self._async_apply_current_power_state()
+        # The fan may have been added first and blocked its fan-on
+        # inference on this light not being restored yet; re-evaluate it now.
+        for entity in list(self.hass.data.get(DATA_ENTITIES, {}).values()):
+            if entity is not self and entity._entry_id == self._entry_id:
+                entity._async_apply_current_power_state()
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn the light on by sending the toggle command."""
@@ -93,5 +105,16 @@ class HarborBreezeLight(HarborBreezeEntity, LightEntity, RestoreEntity):
             preset_mode=preset_mode,
         )
         async with self._command_lock:
-            self._attr_is_on = state == STATE_ON
-            self.async_write_ha_state()
+            await self._async_sync_state_locked(state=state)
+
+    async def _async_sync_state_locked(
+        self,
+        *,
+        state: str,
+        percentage: int | None = None,
+        direction: str | None = None,
+        preset_mode: str | None = None,
+    ) -> None:
+        """Apply a validated sync. Caller must hold ``_command_lock``."""
+        self._attr_is_on = state == STATE_ON
+        self.async_write_ha_state()

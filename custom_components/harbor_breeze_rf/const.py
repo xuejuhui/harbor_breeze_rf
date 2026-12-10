@@ -8,6 +8,9 @@ DOMAIN: Final = "harbor_breeze_rf"
 
 CONF_TRANSMITTER: Final = "transmitter"
 CONF_MODEL: Final = "model"
+CONF_POWER_SENSOR: Final = "power_sensor"
+CONF_POWER_THRESHOLD: Final = "power_threshold"
+DEFAULT_POWER_THRESHOLD_W: Final = 5.0
 
 MODEL_STANDARD: Final = "standard"
 MODEL_ALTERNATE: Final = "alternate"

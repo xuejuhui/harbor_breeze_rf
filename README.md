@@ -31,9 +31,24 @@ Then go to **Settings > Devices & services > Add integration** and select
 ## Setup
 
 Pick the transmitter entity, then enter the fan's receiver address (0–8191).
-The address is set with DIP switches on the receiver (or the remote's battery
-compartment); the remote and receiver share it. Several fans can share one
+The address is the code the receiver learned from its remote when the fan was
+paired (power-cycle the fan, then press the **Learn** button on the back of
+the remote). The A25-TX012 remote has no DIP switches for the address — its
+single 0/1 switch only selects between codes the receiver can learn, and the
+full 13-bit address is not printed on the remote. Use the address recorded
+when the fan was paired/installed; if it was never recorded, it cannot be
+read off the hardware and can only be recovered by decoding a captured remote
+transmission with an RF receiver, which this setup flow does not currently
+do. Several fans can share one
 transmitter if their addresses differ.
+
+Optionally pick a **fan power sensor** (a power `sensor`, e.g. from a Shelly
+relay measuring this fan's circuit) with a wattage threshold. The integration
+then corrects the assumed on/off state from the measured draw, without sending
+RF: below the threshold both fan and light are assumed off, and at or above it
+the fan is assumed on only while the light is assumed off — on a shared
+fan+light circuit, light draw alone cannot be told apart from the fan. Speed
+and preset are not inferred. Leave it empty if no sensor measures this fan.
 
 Pick the code set:
 

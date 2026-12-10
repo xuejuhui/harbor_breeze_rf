@@ -15,9 +15,12 @@ from .const import (
     ADDRESS_MAX,
     ADDRESS_MIN,
     CONF_MODEL,
+    CONF_POWER_SENSOR,
+    CONF_POWER_THRESHOLD,
     CONF_TRANSMITTER,
     DEFAULT_ADDRESS,
     DEFAULT_MODEL,
+    DEFAULT_POWER_THRESHOLD_W,
     DOMAIN,
     FREQUENCY,
     MODELS,
@@ -41,6 +44,23 @@ def _build_schema(transmitters: list[str]) -> vol.Schema:
                     )
                 ),
                 vol.Coerce(int),
+            ),
+            vol.Optional(CONF_POWER_SENSOR): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain="sensor", device_class="power"),
+            ),
+            vol.Optional(
+                CONF_POWER_THRESHOLD, default=DEFAULT_POWER_THRESHOLD_W
+            ): vol.All(
+                selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=0.1,
+                        max=1000,
+                        step=0.1,
+                        unit_of_measurement="W",
+                        mode=selector.NumberSelectorMode.BOX,
+                    )
+                ),
+                vol.Coerce(float),
             ),
             vol.Required(CONF_MODEL, default=DEFAULT_MODEL): selector.SelectSelector(
                 selector.SelectSelectorConfig(
@@ -102,12 +122,17 @@ class HarborBreezeConfigFlow(ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             entity_entry = registry.async_get(user_input[CONF_TRANSMITTER])
+            suggested = {
+                key: user_input[key]
+                for key in (
+                    CONF_ADDRESS,
+                    CONF_MODEL,
+                    CONF_POWER_SENSOR,
+                    CONF_POWER_THRESHOLD,
+                )
+                if key in user_input
+            }
             if entity_entry is None:
-                suggested = {
-                    key: user_input[key]
-                    for key in (CONF_ADDRESS, CONF_MODEL)
-                    if key in user_input
-                }
                 return self.async_show_form(
                     step_id=step_id,
                     data_schema=self.add_suggested_values_to_schema(
@@ -116,6 +141,50 @@ class HarborBreezeConfigFlow(ConfigFlow, domain=DOMAIN):
                     errors={"base": "transmitter_not_found"},
                 )
 
+            power_sensor_uuid: str | None = None
+            power_sensor_id = user_input.get(CONF_POWER_SENSOR)
+            if power_sensor_id:
+                power_sensor_entry = registry.async_get(power_sensor_id)
+                if power_sensor_entry is None:
+                    return self.async_show_form(
+                        step_id=step_id,
+                        data_schema=self.add_suggested_values_to_schema(
+                            _build_schema(transmitters), suggested
+                        ),
+                        errors={CONF_POWER_SENSOR: "power_sensor_not_found"},
+                    )
+                # The selector's device_class filter is UI-only; enforce it here.
+                device_class = (
+                    power_sensor_entry.device_class
+                    or power_sensor_entry.original_device_class
+                )
+                if device_class != "power":
+                    return self.async_show_form(
+                        step_id=step_id,
+                        data_schema=self.add_suggested_values_to_schema(
+                            _build_schema(transmitters), suggested
+                        ),
+                        errors={CONF_POWER_SENSOR: "invalid_power_sensor"},
+                    )
+                power_sensor_uuid = power_sensor_entry.id
+                for other_entry in self.hass.config_entries.async_entries(DOMAIN):
+                    if (
+                        other_entry is not entry
+                        and other_entry.data.get(CONF_POWER_SENSOR) == power_sensor_uuid
+                    ):
+                        return self.async_abort(
+                            reason="power_sensor_already_configured"
+                        )
+            elif (
+                entry is not None
+                and entry.data.get(CONF_POWER_SENSOR)
+                and registry.async_get(entry.data[CONF_POWER_SENSOR]) is None
+            ):
+                # Configured sensor was deleted from the registry: the field
+                # renders empty, but an unrelated reconfigure must not
+                # silently drop the stored sensor.
+                power_sensor_uuid = entry.data[CONF_POWER_SENSOR]
+
             address = int(user_input[CONF_ADDRESS])
             unique_id = f"{entity_entry.id}_{address}"
             data = {
@@ -123,6 +192,11 @@ class HarborBreezeConfigFlow(ConfigFlow, domain=DOMAIN):
                 CONF_ADDRESS: address,
                 CONF_MODEL: user_input.get(CONF_MODEL, DEFAULT_MODEL),
             }
+            if power_sensor_uuid is not None:
+                data[CONF_POWER_SENSOR] = power_sensor_uuid
+                data[CONF_POWER_THRESHOLD] = float(
+                    user_input.get(CONF_POWER_THRESHOLD, DEFAULT_POWER_THRESHOLD_W)
+                )
             title = f"Harbor Breeze RF Fan ({address})"
 
             if entry is None:
@@ -142,10 +216,19 @@ class HarborBreezeConfigFlow(ConfigFlow, domain=DOMAIN):
         suggested_values: dict[str, Any] | None = None
         if entry is not None:
             entity_entry = registry.async_get(entry.data[CONF_TRANSMITTER])
+            power_sensor_id: str | None = None
+            if entry.data.get(CONF_POWER_SENSOR) and (
+                power_sensor_entry := registry.async_get(entry.data[CONF_POWER_SENSOR])
+            ):
+                power_sensor_id = power_sensor_entry.entity_id
             suggested_values = {
                 CONF_TRANSMITTER: entity_entry.entity_id if entity_entry else None,
                 CONF_ADDRESS: entry.data[CONF_ADDRESS],
                 CONF_MODEL: entry.data.get(CONF_MODEL, DEFAULT_MODEL),
+                CONF_POWER_SENSOR: power_sensor_id,
+                CONF_POWER_THRESHOLD: entry.data.get(
+                    CONF_POWER_THRESHOLD, DEFAULT_POWER_THRESHOLD_W
+                ),
             }
 
         data_schema = _build_schema(transmitters)

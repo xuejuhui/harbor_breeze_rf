@@ -39,6 +39,11 @@ class HarborBreezeFan(HarborBreezeEntity, FanEntity, RestoreEntity):
 
     _attr_name = None
     _attr_speed_count = 6
+    _kind = "fan"
+
+    def _assumed_is_on(self) -> bool:
+        """Return the assumed on/off state of the fan."""
+        return self._is_on
 
     def __init__(self, entry: ConfigEntry) -> None:
         """Initialize the fan."""
@@ -85,17 +90,20 @@ class HarborBreezeFan(HarborBreezeEntity, FanEntity, RestoreEntity):
         return self._preset_mode
 
     async def async_added_to_hass(self) -> None:
-        """Restore the last known state."""
+        """Restore the last known state, then apply any power correction."""
         await super().async_added_to_hass()
-        if (last_state := await self.async_get_last_state()) is None:
-            return
-        self._is_on = last_state.state == STATE_ON
-        self._percentage = last_state.attributes.get("percentage")
-        if self._commands.blow is not None:
-            self._direction = last_state.attributes.get("direction", DIRECTION_FORWARD)
-        preset_mode = last_state.attributes.get("preset_mode")
-        if preset_mode in (self._attr_preset_modes or []):
-            self._preset_mode = preset_mode
+        if (last_state := await self.async_get_last_state()) is not None:
+            self._is_on = last_state.state == STATE_ON
+            self._percentage = last_state.attributes.get("percentage")
+            if self._commands.blow is not None:
+                self._direction = last_state.attributes.get(
+                    "direction", DIRECTION_FORWARD
+                )
+            preset_mode = last_state.attributes.get("preset_mode")
+            if preset_mode in (self._attr_preset_modes or []):
+                self._preset_mode = preset_mode
+        self._restored = True
+        self._async_apply_current_power_state()
 
     async def async_turn_on(
         self,
@@ -205,15 +213,31 @@ class HarborBreezeFan(HarborBreezeEntity, FanEntity, RestoreEntity):
             preset_mode=preset_mode,
         )
         async with self._command_lock:
-            self._is_on = state == STATE_ON
-            if percentage is not None:
-                self._percentage = percentage
-                self._preset_mode = None
-            if direction is not None:
-                self._direction = direction
-            if preset_mode is not None:
-                self._preset_mode = preset_mode
-            self.async_write_ha_state()
+            await self._async_sync_state_locked(
+                state=state,
+                percentage=percentage,
+                direction=direction,
+                preset_mode=preset_mode,
+            )
+
+    async def _async_sync_state_locked(
+        self,
+        *,
+        state: str,
+        percentage: int | None = None,
+        direction: str | None = None,
+        preset_mode: str | None = None,
+    ) -> None:
+        """Apply a validated sync. Caller must hold ``_command_lock``."""
+        self._is_on = state == STATE_ON
+        if percentage is not None:
+            self._percentage = percentage
+            self._preset_mode = None
+        if direction is not None:
+            self._direction = direction
+        if preset_mode is not None:
+            self._preset_mode = preset_mode
+        self.async_write_ha_state()
 
     async def _async_set_speed(self, percentage: int) -> None:
         """Send the speed button. Caller must hold ``_command_lock``."""
