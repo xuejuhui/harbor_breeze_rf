@@ -10,5 +10,5 @@
   "integration_type": "device",
   "iot_class": "assumed_state",
   "issue_tracker": "https://github.com/xuejuhui/harbor_breeze_rf/issues",
-  "version": "0.1.4"
+  "version": "0.1.5"
 }
