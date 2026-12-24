@@ -1,1 +1,4 @@
 pytest-homeassistant[radio-frequency]==2026.12.1
+# pytest-homeassistant 2026.12.1 patches habluetooth.util.recover_adapter,
+# which habluetooth 10+ removed. Pin the version it expects.
+habluetooth==7.2.1
